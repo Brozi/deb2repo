@@ -5,6 +5,9 @@ on:
     branches: ["main"]
     paths:
       - "server/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "client/pyproject.toml"
       - ".github/workflows/deploy.yml"
 
 permissions:
@@ -28,6 +31,9 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
-          context: ./server
+          context: .
+          file: ./server/dockerfile
           push: true
           tags: ghcr.io/brozi/deb2repo:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

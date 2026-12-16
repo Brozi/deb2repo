@@ -2,13 +2,30 @@ FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y dpkg-dev gnupg apt-utils --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+  UV_LINK_MODE=copy \
+  PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-COPY pyproject.toml .
-COPY src/ ./src/
+# Copy workspace manifests first so Docker caches the dependency layer.
+# client/pyproject.toml is required because uv.lock validates all workspace members.
+COPY pyproject.toml uv.lock ./
+COPY client/pyproject.toml ./client/
+COPY server/pyproject.toml ./server/
 
-RUN pip install --no-cache-dir .
+# Install third-party dependencies without the project itself
+RUN --mount=type=cache,target=/root/.cache/uv \
+  uv sync --frozen --no-dev --package deb2repo-server --no-install-workspace
 
-ENV PYTHONUNBUFFERED=1
+# Copy server source and install it non-editably into .venv
+COPY server/src/ ./server/src/
+RUN --mount=type=cache,target=/root/.cache/uv \
+  uv sync --frozen --no-dev --package deb2repo-server --no-editable
+
+# Put the virtualenv on PATH so uvicorn runs directly as PID 1
+ENV PATH="/app/.venv/bin:$PATH"
 
 CMD ["uvicorn", "deb2repo_server.main:app", "--host", "0.0.0.0", "--port", "8000"]
