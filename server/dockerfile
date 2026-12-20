@@ -29,9 +29,6 @@ RUN test -n "$SERVER_VERSION" && \
   SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DEB2REPO_SERVER="$SERVER_VERSION" \
   uv sync --frozen --no-dev --package deb2repo-server --no-editable
 
-RUN --mount=type=cache,target=/root/.cache/uv \
-  uv sync --frozen --no-dev --package deb2repo-server --no-editable
-
 # Put the virtualenv on PATH so uvicorn runs directly as PID 1
 ENV PATH="/app/.venv/bin:$PATH"
 
