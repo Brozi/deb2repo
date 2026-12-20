@@ -58,12 +58,7 @@ def _remove_missing_artifact_records(db: Session, distro: str) -> None:
     if not repo_root.is_dir():
         return
 
-    artifacts = (
-        db.query(RepoArtifact)
-        .join(TargetRepo)
-        .filter(TargetRepo.distro == distro)
-        .all()
-    )
+    artifacts = db.query(RepoArtifact).join(TargetRepo).filter(TargetRepo.distro == distro).all()
 
     for artifact in artifacts:
         artifact_path = repo_root / artifact.relative_path
@@ -99,16 +94,15 @@ def run_polling_cycle(rebuild: bool = False, repo_id: int | None = None):
         return
 
     try:
-
         print("Starting background polling cycle...")
         db = SessionLocal()
 
         try:
-            target_repo = None
+            target_repo: TargetRepo | None = None
 
             if repo_id is not None:
                 target_repo = db.query(TargetRepo).filter_by(id=repo_id).first()
-                if not target_repo:
+                if target_repo is None:
                     print(f"Error: No repository found with ID {repo_id}.")
                     return
                 active_distros = [(target_repo.distro,)]
@@ -120,17 +114,14 @@ def run_polling_cycle(rebuild: bool = False, repo_id: int | None = None):
                 return
 
             for (distro_name,) in active_distros:
-                if repo_id is not None:
+                if target_repo is not None:
                     repos_for_distro = [target_repo]
                 else:
-                    repos_for_distro = (
-                        db.query(TargetRepo).filter_by(distro=distro_name).all()
-                    )
+                    repos_for_distro = db.query(TargetRepo).filter_by(distro=distro_name).all()
 
                 if rebuild:
                     needs_rebuild = True
                 else:
-
                     needs_rebuild = False
 
                 for repo in repos_for_distro:
@@ -138,24 +129,21 @@ def run_polling_cycle(rebuild: bool = False, repo_id: int | None = None):
                         repo.host, repo.owner, repo.repo_name
                     )
 
-                    latest_tag = latest_tag.replace("+", "-")
                     if latest_tag is None:
                         print(
                             f"No stable release tag for {repo.host}/{repo.owner}/{repo.repo_name}."
                         )
                         continue
 
-                    if (
-                        latest_tag == repo.last_tag
-                        and repo.last_release_hash == release_hash
-                    ):
+                    latest_tag = latest_tag.replace("+", "-")
+
+                    if latest_tag == repo.last_tag and repo.last_release_hash == release_hash:
                         continue
 
                     print(
                         f"New or updated release found for {repo.host}/{repo.owner}/{repo.repo_name}: {latest_tag}"
                     )
                     try:
-
                         downloaded_files: list[Path] | None = poller.get_latest_deb(
                             repo.host,
                             repo.owner,
@@ -164,11 +152,7 @@ def run_polling_cycle(rebuild: bool = False, repo_id: int | None = None):
                             repo.package_name,
                         )
                     except Exception as error:
-
-                        print(
-                            f"Error polling "
-                            f"{repo.host}/{repo.owner}/{repo.repo_name}: {error}"
-                        )
+                        print(f"Error polling {repo.host}/{repo.owner}/{repo.repo_name}: {error}")
                         continue
 
                     if not downloaded_files:
@@ -178,9 +162,7 @@ def run_polling_cycle(rebuild: bool = False, repo_id: int | None = None):
                         continue
 
                     try:
-                        _record_downloaded_artifacts(
-                            db, repo, latest_tag, downloaded_files
-                        )
+                        _record_downloaded_artifacts(db, repo, latest_tag, downloaded_files)
                         _remove_missing_artifact_records(db, repo.distro)
 
                         repo.last_tag = latest_tag
