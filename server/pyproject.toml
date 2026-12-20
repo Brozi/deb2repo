@@ -35,8 +35,7 @@ tag.prefix = "server-v"
 name = "deb2repo-server"
 dynamic = ["version"]
 description = "deb2repo automation server backend."
-requires-python = ">=3.12, <3.13"
-# use <3.13 to avoid resolving wheels for 3.13 and above only
+requires-python = ">=3.12"
 dependencies = [
   "annotated-doc==0.0.5",
   "annotated-types==0.8.0",
