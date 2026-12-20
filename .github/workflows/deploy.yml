@@ -53,7 +53,7 @@ jobs:
           context: .
           file: ./server/dockerfile
           push: true
-          build_args: |
+          build-args: |
             SERVER_VERSION=${{ steps.version.outputs.server_version }}
           tags: ${{ steps.version.outputs.image_tags }}
           cache-from: type=gha
