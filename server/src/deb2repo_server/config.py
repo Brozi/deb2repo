@@ -11,9 +11,7 @@ class Settings(BaseSettings):
     db_url: str = "sqlite:////app/state/repo_state.db"
     keep_count: int = 2
     hosted_archs: str = "amd64, arm64, i386, all"
-    known_codenames: str = (
-        "buster,bullseye,bookworm,trixie,sid,forky,jammy,noble,questing,resolute"
-    )
+    known_codenames: str = "buster,bullseye,bookworm,trixie,sid,forky,jammy,noble,questing,resolute"
 
     unstable_keywords: str = "rc,alpha,beta,dev,pre,nightly,test,snapshot"
 
@@ -59,12 +57,12 @@ class Settings(BaseSettings):
 
         return parsed_intervals
 
-    #fmt: off
+    # fmt: off
 
     model_config  = SettingsConfigDict(  # pyright: ignore[reportUnannotatedClassAttribute]
         env_file=".env", env_file_encoding="utf-8"
     )
-    #fmt: on
+    # fmt: on
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]
