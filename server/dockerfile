@@ -12,6 +12,8 @@ WORKDIR /app
 
 ARG SERVER_VERSION
 
+LABEL org.opencontainers.image.version="${SERVER_VERSION}"
+
 # Copy workspace manifests first so Docker caches the dependency layer.
 # client/pyproject.toml is required because uv.lock validates all workspace members.
 COPY pyproject.toml uv.lock ./
