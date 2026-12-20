@@ -23,15 +23,20 @@ select = ["E", "F", "B", "I", "UP"]
 ignore = []
 
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=61.0", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools_scm]
+root = ".."
+tag.prefix = "client-v"
 
 [project]
 name = "deb2repo-client"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Secure CLI and SDK for deb2repo managment"
 readme = "README.md"
 requires-python = ">=3.11"
+# 3.11 for compatibility with older debian based distros
 dependencies = ["requests>=2.31.0"]
 
 [project.scripts]

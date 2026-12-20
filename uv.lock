@@ -115,7 +115,6 @@ wheels = [
 
 [[package]]
 name = "deb2repo-client"
-version = "0.1.0"
 source = { editable = "client" }
 dependencies = [
     { name = "requests" },
@@ -126,7 +125,6 @@ requires-dist = [{ name = "requests", specifier = ">=2.31.0" }]
 
 [[package]]
 name = "deb2repo-server"
-version = "0.1.0"
 source = { editable = "server" }
 dependencies = [
     { name = "annotated-doc" },
