@@ -18,9 +18,7 @@ def cmd_add(args: argparse.Namespace) -> None:
         owner = result_data.get("owner")
         repo = result_data.get("repo_name")
 
-        stderr_msg = (
-            f"Success: Added {owner}/{repo} to the build queue for '{args.distro}'"
-        )
+        stderr_msg = f"Success: Added {owner}/{repo} to the build queue for '{args.distro}'"
         stdout_msg = str(args.url)
 
         # Print the added url to stdout for scripting
@@ -34,7 +32,6 @@ def cmd_add(args: argparse.Namespace) -> None:
 def cmd_remove(args: argparse.Namespace) -> None:
     client = get_client()
     try:
-
         try:
             repo, is_partial = client.resolve_repo(
                 args.name,
@@ -43,9 +40,7 @@ def cmd_remove(args: argparse.Namespace) -> None:
             )
 
             if is_partial:
-                full_name = (
-                    f"{repo.get('host')}/{repo.get('owner')}/{repo.get('repo_name')}"
-                )
+                full_name = f"{repo.get('host')}/{repo.get('owner')}/{repo.get('repo_name')}"
 
                 if args.no_confirm:
                     print(
@@ -69,7 +64,7 @@ def cmd_remove(args: argparse.Namespace) -> None:
             removed_count = result_data.get("removed_files_count", 0)
 
             stderr_msg = f"Success: Removed {host}/{owner}/{repo} from tracking. {removed_count} \
-                    associated files were deleted."
+associated files were deleted."
             stdout_msg = f"https://{host}/{owner}/{repo}"
 
             print_success(args, stderr_msg, stdout_msg)
@@ -138,7 +133,6 @@ def cmd_list(args: argparse.Namespace) -> None:
 def cmd_sync(args: argparse.Namespace) -> None:
     client = get_client()
     try:
-
         if args.name:
             try:
                 repo, is_partial = client.resolve_repo(
@@ -228,8 +222,7 @@ def cmd_import(args: argparse.Namespace) -> None:
 
     for repo in added:
         print(
-            f"Queued {repo.get('owner', 'unknown')}/"
-            f"{repo.get('repo_name', 'unknown')}",
+            f"Queued {repo.get('owner', 'unknown')}/{repo.get('repo_name', 'unknown')}",
             file=sys.stderr,
         )
 
