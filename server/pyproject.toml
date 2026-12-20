@@ -31,7 +31,8 @@ build-backend = "setuptools.build_meta"
 name = "deb2repo-server"
 version = "0.1.0"
 description = "deb2repo automation server backend."
-requires-python = ">=3.11"
+requires-python = ">=3.12, <3.13"
+# use <3.13 to avoid resolving wheels for 3.13 and above only
 dependencies = [
   "annotated-doc==0.0.5",
   "annotated-types==0.8.0",
