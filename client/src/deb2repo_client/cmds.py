@@ -118,8 +118,12 @@ def cmd_list(args: argparse.Namespace) -> None:
     if args.scripting:
         args.format = "tsv"
         args.full = True
-    elif args.format == None:
+    elif args.format is None:
         args.format = "table"
+
+    if args.export:
+        args.format = "urls"
+        args.full = True
 
     def _print_table(
         headers: tuple[str, ...], rows: list[tuple[str, ...]], widths: list[int]
