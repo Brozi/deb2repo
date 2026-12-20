@@ -9,6 +9,10 @@ from deb2repo_client.exceptions import AmbiguousRepoError, RepoNotFoundError
 from deb2repo_client.utils import confirm_action, print_success
 
 
+def _truncate(value: str, width: int) -> str:
+    return value if len(value) <= width else f"{value[: width - 1]}..."
+
+
 def cmd_add(args: argparse.Namespace) -> None:
     client = get_client()
     try:
@@ -99,19 +103,19 @@ def cmd_list(args: argparse.Namespace) -> None:
         if not repos:
             print("No packages are currently being tracked", file=sys.stderr)
             return
-        print(
-            f"{'PACKAGE':<25} {'LAST TAG':<15} {'DISTRO':<15} {'SOURCE':<40}",
-            file=sys.stdout,
-        )
-        # print("-" * 95, file=sys.stdout)
+        headers = ("PACKAGE", "LAST TAG", "DISTRO", "SOURCE")
+        rows: list[tuple[str, str, str, str]] = []
 
         if args.distro:
             repos = [repo for repo in repos if repo.get("distro") == args.distro]
 
         for tracked_repo in repos:
             distro = tracked_repo.get("distro") or "N/A"
-            packages = tracked_repo.get("packages") or ["Pending first sync"]
-            last_tag = tracked_repo.get("last_tag") or "N/A"
+            last_tag = (
+                _truncate(tracked_repo.get("last_tag") or "N/A", 20)
+                if not args.no_truncate
+                else tracked_repo.get("last_tag") or "N/A"
+            )
 
             source = (
                 f"{tracked_repo.get('host') or 'unknown'}/"
@@ -119,11 +123,22 @@ def cmd_list(args: argparse.Namespace) -> None:
                 f"{tracked_repo.get('repo_name') or 'unknown'}"
             )
 
-            for package_name in packages:
-                print(
-                    f"{package_name:<25} {last_tag:<15} {distro:<15} {source:<40}",
-                    file=sys.stdout,
-                )
+            for package in tracked_repo.get("packages") or ["Pending first sync"]:
+                rows.append((str(package), last_tag, distro, source))
+
+        widths = [
+            max(len(header), *(len(row[index]) for row in rows))
+            for index, header in enumerate(headers)
+        ]
+
+        def format_row(row: tuple[str, ...]) -> str:
+            return "  ".join(value.ljust(width) for value, width in zip(row, widths, strict=True))
+
+        print(format_row(headers), file=sys.stdout)
+        print("  ".join("-" * width for width in widths), file=sys.stdout)
+
+        for row in rows:
+            print(format_row(row), file=sys.stdout)
 
     except APIError as e:
         print(f"Error: {e}", file=sys.stderr)
