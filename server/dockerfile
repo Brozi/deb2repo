@@ -10,6 +10,12 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
+ARG SERVER_VERSION
+
+RUN test -n "$SERVER_VERSION" && \
+  SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DEB2REPO_SERVER="$SERVER_VERSION" \
+  uv sync --frozen --no-dev --package deb2repo-server --no-editable
+
 # Copy workspace manifests first so Docker caches the dependency layer.
 # client/pyproject.toml is required because uv.lock validates all workspace members.
 COPY pyproject.toml uv.lock ./
