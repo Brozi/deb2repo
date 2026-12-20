@@ -3,9 +3,7 @@ import argparse
 
 def build_add_parser(subparsers: argparse._SubParsersAction) -> None:
     """Configures the 'add' subcommand"""
-    parser = subparsers.add_parser(
-        "add", help="Add a new repo to the tracking database"
-    )
+    parser = subparsers.add_parser("add", help="Add a new repo to the tracking database")
     parser.add_argument("url", help="Repository URL")
     parser.add_argument("-d", "--distro", required=True, help="Target distribution")
     parser.add_argument(
@@ -20,9 +18,7 @@ def build_remove_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser(
         "remove", help="Remove the repo from tracking and delete associated files"
     )
-    parser.add_argument(
-        "name", help="Repository name to sync (e.g., 'bat', or 'sharkdp/bat')."
-    )
+    parser.add_argument("name", help="Repository name to sync (e.g., 'bat', or 'sharkdp/bat').")
     parser.add_argument(
         "-d",
         "--distro",
@@ -45,6 +41,9 @@ def build_list_parser(subparsers: argparse._SubParsersAction) -> None:
     """Configures the 'list' subcommand"""
     parser = subparsers.add_parser("list", help="List tracked repos")
     parser.add_argument("-d", "--distro", help="Filter the list by the chosen distro")
+    parser.add_argument(
+        "-T", "--no-truncate", action="store_true", help="Do not truncate any output rows"
+    )
 
 
 def build_sync_parser(subparsers: argparse._SubParsersAction) -> None:
@@ -77,9 +76,7 @@ def build_sync_parser(subparsers: argparse._SubParsersAction) -> None:
 
 def build_import_parser(subparsers: argparse._SubParsersAction) -> None:
     """Configures the 'import' subcommand"""
-    parser = subparsers.add_parser(
-        "import", help="Bulk import repositories from a text file"
-    )
+    parser = subparsers.add_parser("import", help="Bulk import repositories from a text file")
     parser.add_argument("file", help="Path to the text file containing repository URLs")
     parser.add_argument(
         "-d",

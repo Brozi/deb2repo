@@ -118,9 +118,18 @@ def cmd_list(args: argparse.Namespace) -> None:
             )
 
             source = (
-                f"{tracked_repo.get('host') or 'unknown'}/"
-                f"{tracked_repo.get('owner') or 'unknown'}/"
-                f"{tracked_repo.get('repo_name') or 'unknown'}"
+                _truncate(
+                    "/".join(
+                        str(tracked_repo.get(part) or "unknown")
+                        for part in ("host", "owner", "repo_name")
+                    ),
+                    width=50,
+                )
+                if not args.no_truncate
+                else "/".join(
+                    str(tracked_repo.get(part) or "unknown")
+                    for part in ("host", "owner", "repo_name")
+                )
             )
 
             for package in tracked_repo.get("packages") or ["Pending first sync"]:
