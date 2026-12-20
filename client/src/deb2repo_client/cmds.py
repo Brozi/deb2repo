@@ -9,8 +9,26 @@ from deb2repo_client.exceptions import AmbiguousRepoError, RepoNotFoundError
 from deb2repo_client.utils import confirm_action, print_success
 
 
-def _truncate(value: str, width: int) -> str:
-    return value if len(value) <= width else f"{value[: width - 1]}..."
+def _format_cell(value: str, width: int, full: bool) -> str:
+    if full or len(value) <= width:
+        return value
+    return f"{value[: width - 1]}..."
+
+
+def _format_row(row: tuple[str, ...], output_format: str, widths: list[int]) -> str:
+    package, last_tag, distro, source = row
+
+    match output_format:
+        case "table":
+            return "  ".join(value.ljust(width) for value, width in zip(row, widths, strict=True))
+        case "tsv":
+            return f"{package}\t{last_tag}\t{distro}\t{source}"
+        case "urls":
+            return source
+        case "csv":
+            return f'"{package}","{last_tag}","{distro}","{source}"'
+        case _:
+            raise ValueError(f"Unknown output format: {output_format}")
 
 
 def cmd_add(args: argparse.Namespace) -> None:
@@ -97,7 +115,24 @@ associated files were deleted."
 
 
 def cmd_list(args: argparse.Namespace) -> None:
+    if args.scripting:
+        args.format = "tsv"
+        args.full = True
+    elif args.format == None:
+        args.format = "table"
+
+    def _print_table(
+        headers: tuple[str, ...], rows: list[tuple[str, ...]], widths: list[int]
+    ) -> None:
+        if args.format == "table":
+            print(_format_row(headers, args.format, widths), file=sys.stdout)
+            print("  ".join("-" * width for width in widths), file=sys.stdout)
+
+        for row in rows:
+            print(_format_row(row, args.format, widths), file=sys.stdout)
+
     client = get_client()
+    full = args.format != "table" or args.full
     try:
         repos = client.list_repos()
         if not repos:
@@ -111,25 +146,19 @@ def cmd_list(args: argparse.Namespace) -> None:
 
         for tracked_repo in repos:
             distro = tracked_repo.get("distro") or "N/A"
-            last_tag = (
-                _truncate(tracked_repo.get("last_tag") or "N/A", 20)
-                if not args.no_truncate
-                else tracked_repo.get("last_tag") or "N/A"
-            )
 
-            source = (
-                _truncate(
-                    "/".join(
-                        str(tracked_repo.get(part) or "unknown")
-                        for part in ("host", "owner", "repo_name")
-                    ),
-                    width=50,
-                )
-                if not args.no_truncate
-                else "/".join(
+            last_tag = _format_cell(
+                tracked_repo.get("last_tag") or "N/A",
+                20,
+                full=full,
+            )
+            source = _format_cell(
+                "/".join(
                     str(tracked_repo.get(part) or "unknown")
                     for part in ("host", "owner", "repo_name")
-                )
+                ),
+                width=50,
+                full=full,
             )
 
             for package in tracked_repo.get("packages") or ["Pending first sync"]:
@@ -140,14 +169,7 @@ def cmd_list(args: argparse.Namespace) -> None:
             for index, header in enumerate(headers)
         ]
 
-        def format_row(row: tuple[str, ...]) -> str:
-            return "  ".join(value.ljust(width) for value, width in zip(row, widths, strict=True))
-
-        print(format_row(headers), file=sys.stdout)
-        print("  ".join("-" * width for width in widths), file=sys.stdout)
-
-        for row in rows:
-            print(format_row(row), file=sys.stdout)
+        _print_table(headers, rows, widths=widths)
 
     except APIError as e:
         print(f"Error: {e}", file=sys.stderr)

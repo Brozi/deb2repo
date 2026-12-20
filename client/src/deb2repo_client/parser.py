@@ -43,7 +43,25 @@ def build_list_parser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument("-d", "--distro", help="Filter the list by the chosen distro")
     parser.add_argument("-F", "--full", action="store_true", help="Do not truncate any output rows")
     parser.add_argument(
-        "-T", "--no-truncate", action="store_true", help="Do not truncate any output rows"
+        "-f",
+        "--format",
+        choices=("table", "tsv", "csv", "urls"),
+        default=None,
+        help="Output format: table (default), tsv, csv, or urls",
+    )
+
+    parser.add_argument(
+        "-s",
+        "--scripting",
+        action="store_true",
+        help="Shortcut for --format tsv --no-truncate. Useful for scripting.",
+    )
+
+    parser.add_argument(
+        "-e",
+        "--export",
+        action="store_true",
+        help="Shortcut for --format urls --full. Useful for exporting repo URLs.",
     )
 
 
@@ -97,13 +115,6 @@ def build_master_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Deb2repo CLI client for interacting with the APT repo."
     )
-    parser.add_argument(
-        "-s",
-        "--scripting",
-        action="store_true",
-        help="Output in a scripting-friendly format",
-    )
-
     subparsers = parser.add_subparsers(dest="command")
 
     build_add_parser(subparsers)
