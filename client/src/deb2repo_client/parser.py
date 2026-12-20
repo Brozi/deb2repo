@@ -41,6 +41,7 @@ def build_list_parser(subparsers: argparse._SubParsersAction) -> None:
     """Configures the 'list' subcommand"""
     parser = subparsers.add_parser("list", help="List tracked repos")
     parser.add_argument("-d", "--distro", help="Filter the list by the chosen distro")
+    parser.add_argument("-F", "--full", action="store_true", help="Do not truncate any output rows")
     parser.add_argument(
         "-T", "--no-truncate", action="store_true", help="Do not truncate any output rows"
     )
@@ -68,7 +69,7 @@ def build_sync_parser(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument(
         "--no-confirm",
-        "-n",
+        "-y",
         action="store_true",
         help="Disable interactive prompts, and auto-accept partial matches. Use with caution.",
     )
