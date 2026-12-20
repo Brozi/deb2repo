@@ -20,16 +20,12 @@ class RepoClient:
             "Content-Type": "application/json",
         }
 
-    def _request(
-        self, method: str, path: str, json: dict[str, Any] | None = None
-    ) -> Any:
+    def _request(self, method: str, path: str, json: dict[str, Any] | None = None) -> Any:
         """Sends an HTTP request to the API and returns the parsed JSON response.
         Handles all error wrapping so individual methods stay clean."""
         url = f"{self.api_url}{path}"
         try:
-            response = requests.request(
-                method, url, headers=self.headers, json=json, timeout=10
-            )
+            response = requests.request(method, url, headers=self.headers, json=json, timeout=10)
             response.raise_for_status()
             return response.json()
         except requests.exceptions.HTTPError as error:
@@ -51,9 +47,7 @@ class RepoClient:
             parts = name.strip("/").split("/")
             owner, repo_name = parts[-2], parts[-1]
             exact_matches = [
-                r
-                for r in repos
-                if r.get("owner") == owner and r.get("repo_name") == repo_name
+                r for r in repos if r.get("owner") == owner and r.get("repo_name") == repo_name
             ]
             partial_matches = [
                 r
@@ -64,9 +58,7 @@ class RepoClient:
         else:
             repo_name = name
             exact_matches = [r for r in repos if r.get("repo_name") == repo_name]
-            partial_matches = [
-                r for r in repos if repo_name in str(r.get("repo_name", ""))
-            ]
+            partial_matches = [r for r in repos if repo_name in str(r.get("repo_name", ""))]
 
         if exact_matches:
             matches = exact_matches
@@ -85,7 +77,6 @@ class RepoClient:
             raise RepoNotFoundError(name)
 
         if len(matches) > 1:
-
             raise AmbiguousRepoError(name, matches)
 
         return cast(dict[str, object], matches[0]), is_partial
@@ -96,29 +87,21 @@ class RepoClient:
 
         payload = self._build_repo_payload(url, distro, package_override)
 
-        return cast(
-            dict[str, object], self._request("POST", "/api/repos/add", json=payload)
-        )
+        return cast(dict[str, object], self._request("POST", "/api/repos/add", json=payload))
 
     def remove_repo(self, repo_id) -> dict[str, object]:
-        return cast(
-            dict[str, object], self._request("DELETE", f"/api/repos/remove/{repo_id}")
-        )
+        return cast(dict[str, object], self._request("DELETE", f"/api/repos/remove/{repo_id}"))
 
     def import_repos(self, urls: list[str], distro: str) -> dict[str, object]:
         """Mass import repos from a file"""
         payload = {"repos": [self._build_repo_payload(url, distro) for url in urls]}
-        return cast(
-            dict[str, object], self._request("POST", "/api/repos/import", json=payload)
-        )
+        return cast(dict[str, object], self._request("POST", "/api/repos/import", json=payload))
 
     def sync_all(self) -> dict[str, object]:
         return cast(dict[str, object], self._request("POST", "/api/repos/sync"))
 
     def sync_repo(self, repo_id) -> dict[str, object]:
-        return cast(
-            dict[str, object], self._request("POST", f"/api/repos/sync/{repo_id}")
-        )
+        return cast(dict[str, object], self._request("POST", f"/api/repos/sync/{repo_id}"))
 
     def list_repos(self) -> list[dict]:
         return cast(list[dict], self._request("GET", "/api/repos/list"))
