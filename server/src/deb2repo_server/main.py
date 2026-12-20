@@ -24,9 +24,7 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
     expected_token = settings.api_token
 
     if not expected_token:
-        raise HTTPException(
-            status_code=500, detail="Server API token is not configured."
-        )
+        raise HTTPException(status_code=500, detail="Server API token is not configured.")
 
     if not secrets.compare_digest(credentials.credentials, expected_token):
         raise HTTPException(
@@ -50,9 +48,7 @@ class RepoCreate(BaseModel):
     @classmethod
     def validate_distro(cls, value: str) -> str:
         if not re.fullmatch(r"^[a-z0-9]+$", value):
-            raise ValueError(
-                "Distro must be lowercase alphanumeric (e.g., jammy, noble)"
-            )
+            raise ValueError("Distro must be lowercase alphanumeric (e.g., jammy, noble)")
         return value
 
     @field_validator("package_name")
@@ -79,9 +75,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     scheduler = BackgroundScheduler()
     polling_interval = cast(dict[str, Any], settings.polling_interval)
 
-    scheduler.add_job(
-        func=run_polling_cycle, trigger="interval", **polling_interval, jitter=180
-    )
+    scheduler.add_job(func=run_polling_cycle, trigger="interval", **polling_interval, jitter=180)
     scheduler.start()
     print(f"Backgrund scheduler activated (Interval: {settings.polling_interval})")
 
@@ -130,9 +124,7 @@ def list_repos(db: DbSession, token: AuthDep):
         packages = sorted(
             {
                 artifact.package_name
-                for artifact in db.query(RepoArtifact)
-                .filter_by(target_repo_id=repo.id)
-                .all()
+                for artifact in db.query(RepoArtifact).filter_by(target_repo_id=repo.id).all()
             }
         )
 
@@ -153,9 +145,7 @@ def list_repos(db: DbSession, token: AuthDep):
 
 
 @app.post("/api/repos/add", status_code=201)
-def add_repo(
-    repo: RepoCreate, background_tasks: BackgroundTasks, db: DbSession, token: AuthDep
-):
+def add_repo(repo: RepoCreate, background_tasks: BackgroundTasks, db: DbSession, token: AuthDep):
     existing = (
         db.query(TargetRepo)
         .filter_by(
@@ -167,9 +157,7 @@ def add_repo(
         .first()
     )
     if existing:
-        raise HTTPException(
-            status_code=400, detail=f"Repository already tracked for {repo.distro}"
-        )
+        raise HTTPException(status_code=400, detail=f"Repository already tracked for {repo.distro}")
     new_repo = TargetRepo(
         host=repo.host,
         owner=repo.owner,
@@ -182,7 +170,7 @@ def add_repo(
     db.commit()
     db.refresh(new_repo)
 
-    background_tasks.add_task(run_polling_cycle, rebuild=True)
+    background_tasks.add_task(run_polling_cycle, repo_id=new_repo.id, rebuild=True)
 
     return {
         "message": "Repository added to the polling queue.",
@@ -254,19 +242,13 @@ def import_repos(
         background_tasks.add_task(run_polling_cycle, rebuild=True)
 
     return {
-        "message": (
-            "Repository import queued."
-            if new_repos
-            else "No new repositories to import."
-        ),
+        "message": ("Repository import queued." if new_repos else "No new repositories to import."),
         "data": [_serialize_repo(repo) for repo in new_repos],
         "skipped": skipped,
     }
 
 
-def _resolve_artifact_path(
-    repo_root: Path, pool_dir: Path, artifact: RepoArtifact
-) -> Path:
+def _resolve_artifact_path(repo_root: Path, pool_dir: Path, artifact: RepoArtifact) -> Path:
     relative_path = Path(artifact.relative_path)
 
     if relative_path.is_absolute():
@@ -287,18 +269,13 @@ def _resolve_artifact_path(
 
 
 @app.delete("/api/repos/remove/{repo_id}")
-def remove_repo(
-    repo_id: int, background_tasks: BackgroundTasks, db: DbSession, token: AuthDep
-):
+def remove_repo(repo_id: int, background_tasks: BackgroundTasks, db: DbSession, token: AuthDep):
     repo = db.query(TargetRepo).filter_by(id=repo_id).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
 
     artifacts = (
-        db.query(RepoArtifact)
-        .filter_by(target_repo_id=repo.id)
-        .order_by(RepoArtifact.id)
-        .all()
+        db.query(RepoArtifact).filter_by(target_repo_id=repo.id).order_by(RepoArtifact.id).all()
     )
 
     # Don't delete a legacy record while leaving unowned files behind
@@ -355,9 +332,7 @@ def remove_repo(
                 detail=f"Failed to delete artifact {artifact_path}: {error}",
             )
 
-    db.query(RepoArtifact).filter_by(target_repo_id=repo.id).delete(
-        synchronize_session=False
-    )
+    db.query(RepoArtifact).filter_by(target_repo_id=repo.id).delete(synchronize_session=False)
     db.delete(repo)
     db.commit()
 
@@ -384,17 +359,13 @@ def force_polling_cycle(background_tasks: BackgroundTasks, token: AuthDep):
 
 
 @app.post("/api/repos/sync/{repo_id}", status_code=202)
-def force_repo_polling_cycle(
-    repo_id: int, background_tasks: BackgroundTasks, token: AuthDep
-):
+def force_repo_polling_cycle(repo_id: int, background_tasks: BackgroundTasks, token: AuthDep):
     """
     Bypasses the 15-minute APScheduler interval and immediately
     forces the polling loop to execute in the background for a given repo
     """
     background_tasks.add_task(run_polling_cycle, repo_id=repo_id)
-    return {
-        "message": f"Background sync for {repo_id} triggered. Check Docker logs for progress."
-    }
+    return {"message": f"Background sync for {repo_id} triggered. Check Docker logs for progress."}
 
 
 @app.post("/api/repos/rebuild", status_code=202)
@@ -407,14 +378,10 @@ def force_package_rebuild(background_tasks: BackgroundTasks, token: AuthDep):
 
 
 @app.post("/api/repos/redownload", status_code=202)
-def force_redownload_all(
-    background_tasks: BackgroundTasks, db: DbSession, token: AuthDep
-):
+def force_redownload_all(background_tasks: BackgroundTasks, db: DbSession, token: AuthDep):
     repos = db.query(TargetRepo).all()
     if not repos:
-        raise HTTPException(
-            status_code=404, detail="No repositories found to redownload."
-        )
+        raise HTTPException(status_code=404, detail="No repositories found to redownload.")
 
     for repo in repos:
         repo.last_tag = None  # Reset last_tag to force redownload
