@@ -40,5 +40,4 @@ requires-python = ">=3.11"
 dependencies = ["requests>=2.31.0"]
 
 [project.scripts]
-repo = "deb2repo_client.cli:main"
-repo-tui = "deb2repo_client.tui:main"
+d2r = "deb2repo_client.cli:main"
