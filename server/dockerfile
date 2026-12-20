@@ -12,10 +12,6 @@ WORKDIR /app
 
 ARG SERVER_VERSION
 
-RUN test -n "$SERVER_VERSION" && \
-  SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DEB2REPO_SERVER="$SERVER_VERSION" \
-  uv sync --frozen --no-dev --package deb2repo-server --no-editable
-
 # Copy workspace manifests first so Docker caches the dependency layer.
 # client/pyproject.toml is required because uv.lock validates all workspace members.
 COPY pyproject.toml uv.lock ./
@@ -28,6 +24,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Copy server source and install it non-editably into .venv
 COPY server/src/ ./server/src/
+
+RUN test -n "$SERVER_VERSION" && \
+  SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DEB2REPO_SERVER="$SERVER_VERSION" \
+  uv sync --frozen --no-dev --package deb2repo-server --no-editable
+
 RUN --mount=type=cache,target=/root/.cache/uv \
   uv sync --frozen --no-dev --package deb2repo-server --no-editable
 
