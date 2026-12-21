@@ -185,14 +185,14 @@ def import_repos(
     db: DbSession,
     token: AuthDep,
 ):
-    existing_keys = {
+    existing_repos = {
         (host, owner, repo_name, distro)
         for host, owner, repo_name, distro in db.query(
             TargetRepo.host, TargetRepo.owner, TargetRepo.repo_name, TargetRepo.distro
         ).all()
     }
 
-    seen_keys: set[tuple[str, str, str, str]] = set()
+    seen_repos: set[tuple[str, str, str, str]] = set()
     new_repos: list[TargetRepo] = []
     skipped: list[dict[str, str]] = []
 
@@ -200,7 +200,7 @@ def import_repos(
         key = _repo_key(repo)
         source = f"{repo.host}/{repo.owner}/{repo.repo_name}"
 
-        if key in existing_keys:
+        if key in existing_repos:
             skipped.append(
                 {
                     "source": source,
@@ -210,7 +210,7 @@ def import_repos(
             )
             continue
 
-        if key in seen_keys:
+        if key in seen_repos:
             skipped.append(
                 {
                     "source": source,
@@ -220,7 +220,7 @@ def import_repos(
             )
             continue
 
-        seen_keys.add(key)
+        seen_repos.add(key)
         new_repos.append(
             TargetRepo(
                 host=repo.host,

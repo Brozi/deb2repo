@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     asset_exclude_keywords: str = "termux,musl"
 
     polling_interval: str | dict[str, int] = Field(default={"minutes": 15})
+    poll_workers: int = Field(default=4, ge=1, le=16)
     api_token: str | None = None
 
     @computed_field
