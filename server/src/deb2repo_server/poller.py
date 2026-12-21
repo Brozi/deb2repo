@@ -167,7 +167,7 @@ def filter_assets(release_data: dict[str, Any], target_distro: str) -> list[dict
 
         valid_downloads.append({**asset, "debian_arch": debian_arch})
 
-        return valid_downloads
+    return valid_downloads
 
 
 def get_latest_tag(host: str, owner: str, name: str) -> tuple[str | None, str | None]:
