@@ -83,8 +83,8 @@ def _get_keyword_pattern(raw_keywords: str) -> re.Pattern[str] | None:
 def _github_headers() -> dict[str, str]:
     headers = {"Accept": "application/vnd.github.v3+json"}
 
-    if settings.api_token:
-        headers["Authorization"] = f"Bearer {settings.api_token}"
+    if settings.github_token:
+        headers["Authorization"] = f"Bearer {settings.github_token}"
 
     return headers
 
